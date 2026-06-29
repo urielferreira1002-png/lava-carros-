@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Acesso Administrativo — Lava Jato Express</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="style-auth.css">
+    <style>
+        /* ===== ESTILOS ESPECÍFICOS DO LOGIN ADMIN ===== */
+        body {
+            background: 
+                radial-gradient(ellipse 60% 50% at 50% 0%, rgba(220, 53, 69, 0.08) 0%, transparent 70%),
+                linear-gradient(180deg, #0a0a0a 0%, #1a0a0a 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        
+        .admin-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(220, 53, 69, 0.1);
+            border: 1px solid rgba(220, 53, 69, 0.3);
+            color: #ff6b7a;
+            padding: 6px 14px;
+            border-radius: 100px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            margin-bottom: 20px;
+        }
+        
+        .auth-card {
+            background: rgba(20, 10, 10, 0.7);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(220, 53, 69, 0.2);
+            border-radius: 20px;
+            padding: 40px 32px;
+            position: relative;
+            overflow: hidden;
+            max-width: 440px;
+            width: 100%;
+        }
+        
+        .auth-card::before {
+            content: "";
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, #DC3545, transparent);
+        }
+        
+        .auth-logo {
+            font-family: 'Montserrat', sans-serif;
+            font-weight: 900;
+            font-size: 1.5rem;
+            color: var(--texto);
+            margin-bottom: 8px;
+        }
+        
+        .auth-logo span { color: #DC3545; }
+        
+        .auth-title {
+            font-size: 1.6rem;
+            font-weight: 800;
+            color: var(--texto);
+            margin: 24px 0 8px;
+            letter-spacing: -0.5px;
+        }
+        
+        .auth-subtitle {
+            font-size: 0.9rem;
+            color: var(--texto-sec);
+            margin-bottom: 28px;
+        }
+        
+        .warning-banner {
+            background: rgba(220, 53, 69, 0.08);
+            border: 1px solid rgba(220, 53, 69, 0.25);
+            border-left: 3px solid #DC3545;
+            padding: 14px 16px;
+            border-radius: 10px;
+            margin-bottom: 24px;
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            font-size: 0.85rem;
+            color: #ff9aa8;
+        }
+        
+        .warning-banner .icon {
+            font-size: 1.2rem;
+            flex-shrink: 0;
+        }
+        
+        .btn-admin {
+            background: #DC3545;
+            color: white;
+            width: 100%;
+            padding: 14px;
+            border: none;
+            border-radius: 10px;
+            font-weight: 700;
+            font-size: 0.95rem;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            margin-top: 8px;
+            letter-spacing: 0.5px;
+        }
+        
+        .btn-admin:hover:not(:disabled) {
+            background: #a02834;
+            transform: translateY(-2px);
+            box-shadow: 0 10px 24px rgba(220, 53, 69, 0.35);
+        }
+        
+        .btn-admin:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+        
+        .auth-rodape {
+            text-align: center;
+            margin-top: 24px;
+            padding-top: 20px;
+            border-top: 1px solid var(--border);
+        }
+        
+        .auth-rodape a {
+            color: var(--texto-sec);
+            font-size: 0.85rem;
+            text-decoration: none;
+            transition: color 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        
+        .auth-rodape a:hover { color: #DC3545; }
+        
+        .error-message {
+            background: rgba(255, 92, 92, 0.1);
+            border: 1px solid rgba(255, 92, 92, 0.3);
+            color: #ff9a9a;
+            padding: 12px 14px;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            margin-bottom: 16px;
+            display: none;
+            animation: shake 0.4s ease;
+        }
+        
+        .error-message.visible { display: block; }
+        
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-6px); }
+            75% { transform: translateX(6px); }
+        }
+        
+        .spinner {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-top-color: white;
+            border-radius: 50%;
+            animation: spin 0.6s linear infinite;
+            margin-right: 8px;
+            vertical-align: middle;
+        }
+        
+        @keyframes spin { to { transform: rotate(360deg); } }
+        
+        /* Campos específicos do admin */
+        .campo input {
+            border-color: rgba(220, 53, 69, 0.2);
+        }
+        
+        .campo input:focus {
+            border-color: #DC3545;
+            box-shadow: 0 0 0 3px rgba(220, 53, 69, 0.15);
+        }
+        
+        .campo label { color: #ff9aa8; }
+        
+        @media (max-width: 480px) {
+            .auth-card { padding: 28px 20px; }
+            .auth-title { font-size: 1.4rem; }
+        }
+    </style>
+</head>
+<body>
+    <div style="max-width: 440px; width: 100%;">
+        <div class="admin-badge">🔐 Área Restrita</div>
+        
+        <div class="auth-card">
+            <div class="auth-logo">🚗 Lava Jato <span>Express</span></div>
+            
+            <h1 class="auth-title">Acesso Administrativo</h1>
+            <p class="auth-subtitle">Entre com suas credenciais corporativas para acessar o painel de gestão.</p>
+            
+            <div class="warning-banner">
+                <span class="icon">⚠️</span>
+                <span>Este sistema é monitorado. Acesso exclusivo para administradores e gerentes autorizados.</span>
+            </div>
+            
+            <div id="errorMessage" class="error-message">
+                <strong>Erro:</strong> <span id="errorText">Credenciais inválidas.</span>
+            </div>
+            
+            <form id="formLoginAdm">
+                <div class="campo">
+                    <label>E-mail corporativo</label>
+                    <input 
+                        type="email" 
+                        id="email" 
+                        placeholder="admin@lavajatoexpress.com"
+                        autocomplete="email"
+                        required
+                    >
+                </div>
+                
+                <div class="campo">
+                    <label>Senha</label>
+                    <input 
+                        type="password" 
+                        id="senha" 
+                        placeholder="••••••••"
+                        autocomplete="current-password"
+                        required
+                    >
+                </div>
+                
+                <button type="submit" class="btn-admin" id="btnLogin">
+                    Entrar no Painel
+                </button>
+            </form>
+            
+            <div class="auth-rodape">
+                <a href="index.html">← Voltar ao site público</a>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { auth } from "./firebase.js";
+        import { loginEmailSenha, obterPerfilUsuario, CARGOS } from "./auth.js";
+        import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+
+        const form = document.getElementById("formLoginAdm");
+        const btnLogin = document.getElementById("btnLogin");
+        const errorMsg = document.getElementById("errorMessage");
+        const errorText = document.getElementById("errorText");
+
+        // Se já estiver logado como admin/gerente, redireciona direto
+        onAuthStateChanged(auth, async (user) => {
+            if (user) {
+                const perfil = await obterPerfilUsuario(user.uid);
+                if (perfil && [CARGOS.ADMIN, CARGOS.GERENTE].includes(perfil.cargo)) {
+                    window.location.href = "admin.html";
+                }
+            }
+        });
+
+        function mostrarErro(mensagem) {
+            errorText.textContent = mensagem;
+            errorMsg.classList.add("visible");
+            setTimeout(() => errorMsg.classList.remove("visible"), 6000);
+        }
+
+        function traduzirErro(codigo) {
+            const mapa = {
+                "auth/invalid-email": "E-mail inválido.",
+                "auth/user-not-found": "E-mail não cadastrado.",
+                "auth/wrong-password": "Senha incorreta.",
+                "auth/invalid-credential": "Credenciais inválidas.",
+                "auth/too-many-requests": "Muitas tentativas. Aguarde alguns minutos.",
+                "auth/user-disabled": "Esta conta está desabilitada.",
+                "auth/network-request-failed": "Erro de conexão. Verifique sua internet."
+            };
+            return mapa[codigo] || "Falha na autenticação. Tente novamente.";
+        }
+
+        form.addEventListener("submit", async (e) => {
+            e.preventDefault();
+            
+            const email = document.getElementById("email").value.trim();
+            const senha = document.getElementById("senha").value;
+
+            if (!email || !senha) {
+                mostrarErro("Preencha todos os campos.");
+                return;
+            }
+
+            // Estado de loading
+            btnLogin.disabled = true;
+            btnLogin.innerHTML = '<span class="spinner"></span> Autenticando...';
+            errorMsg.classList.remove("visible");
+
+            try {
+                // 1. Tenta logar no Firebase
+                const credencial = await loginEmailSenha(email, senha);
+                
+                // 2. Verifica se o usuário tem permissão de admin/gerente
+                const perfil = await obterPerfilUsuario(credencial.user.uid);
+                
+                if (!perfil) {
+                    throw new Error("PERFIL_NAO_ENCONTRADO");
+                }
+                
+                if (![CARGOS.ADMIN, CARGOS.GERENTE].includes(perfil.cargo)) {
+                    // Usuário não tem permissão - faz logout e mostra erro
+                    await signOut(auth);
+                    throw new Error("SEM_PERMISSAO");
+                }
+                
+                // 3. Sucesso - redireciona para o painel
+                btnLogin.innerHTML = '<span class="spinner"></span> Redirecionando...';
+                setTimeout(() => {
+                    window.location.href = "admin.html";
+                }, 500);
+                
+            } catch (error) {
+                btnLogin.disabled = false;
+                btnLogin.innerHTML = 'Entrar no Painel';
+                
+                if (error.message === "PERFIL_NAO_ENCONTRADO") {
+                    mostrarErro("Perfil de usuário não encontrado. Entre em contato com o suporte.");
+                } else if (error.message === "SEM_PERMISSAO") {
+                    mostrarErro("Acesso negado. Esta conta não tem permissão administrativa.");
+                } else {
+                    mostrarErro(traduzirErro(error.code));
+                }
+                
+                // Limpa senha para nova tentativa
+                document.getElementById("senha").value = "";
+                document.getElementById("senha").focus();
+            }
+        });
+    </script>
+</body>
+</html>

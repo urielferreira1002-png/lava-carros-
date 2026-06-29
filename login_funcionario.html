@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cadastro de Funcionário — Lava Jato Express</title>
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #0f0f0f, #1a1a1a);
+            color: #E8DCC4;
+            min-height: 100vh;
+            padding: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .auth-container {
+            background: #1a1a1a;
+            border: 2px solid #C8A97E;
+            border-radius: 16px;
+            padding: 40px;
+            width: 100%;
+            max-width: 500px;
+        }
+        h1 { color: #C8A97E; text-align: center; margin-bottom: 10px; }
+        .sub { text-align: center; color: #888; margin-bottom: 25px; font-size: 14px; }
+        .form-grupo { margin-bottom: 15px; }
+        .form-grupo label { display: block; margin-bottom: 5px; color: #C8A97E; font-size: 13px; }
+        .form-grupo input, .form-grupo select, .form-grupo textarea {
+            width: 100%;
+            padding: 11px;
+            background: #0f0f0f;
+            border: 1px solid #333;
+            border-radius: 8px;
+            color: #E8DCC4;
+            font-size: 14px;
+            font-family: inherit;
+        }
+        .form-grupo textarea { resize: vertical; min-height: 70px; }
+        .linha { display: flex; gap: 12px; }
+        .linha .form-grupo { flex: 1; }
+        .btn {
+            width: 100%;
+            padding: 14px;
+            background: #C8A97E;
+            color: #0f0f0f;
+            border: none;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+        .btn:hover { background: #b89868; }
+        .aviso {
+            background: rgba(200,169,126,0.1);
+            border-left: 3px solid #C8A97E;
+            padding: 12px;
+            border-radius: 6px;
+            font-size: 13px;
+            color: #ccc;
+            margin-bottom: 20px;
+        }
+        .link { text-align: center; margin-top: 20px; font-size: 13px; }
+        .link a { color: #C8A97E; text-decoration: none; }
+        .msg-erro {
+            background: rgba(220,53,69,0.15);
+            color: #ff6b6b;
+            padding: 10px;
+            border-radius: 6px;
+            font-size: 13px;
+            margin-bottom: 15px;
+            display: none;
+        }
+        .msg-sucesso {
+            background: rgba(37,211,102,0.15);
+            color: #25D366;
+            padding: 15px;
+            border-radius: 6px;
+            text-align: center;
+            margin-top: 15px;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="auth-container">
+        <h1>🧑‍🔧 Trabalhe Conosco</h1>
+        <p class="sub">Cadastre-se como profissional Lava Jato Express</p>
+
+        <div class="aviso">
+            ⚠️ Seu cadastro será analisado pela equipe administrativa. Você receberá um e-mail quando for aprovado.
+        </div>
+
+        <div id="msgErro" class="msg-erro"></div>
+
+        <form id="formCadastroFunc">
+            <div class="form-grupo">
+                <label>Nome completo *</label>
+                <input type="text" id="nome" required>
+            </div>
+            <div class="linha">
+                <div class="form-grupo">
+                    <label>CPF *</label>
+                    <input type="text" id="cpf" placeholder="000.000.000-00" required>
+                </div>
+                <div class="form-grupo">
+                    <label>Telefone *</label>
+                    <input type="tel" id="telefone" placeholder="(31) 99999-9999" required>
+                </div>
+            </div>
+            <div class="form-grupo">
+                <label>E-mail *</label>
+                <input type="email" id="email" required>
+            </div>
+            <div class="form-grupo">
+                <label>Senha (mín. 6 caracteres) *</label>
+                <input type="password" id="senha" minlength="6" required>
+            </div>
+            <div class="linha">
+                <div class="form-grupo">
+                    <label>Cidade *</label>
+                    <input type="text" id="cidade" value="Belo Horizonte" required>
+                </div>
+                <div class="form-grupo">
+                    <label>Anos de experiência *</label>
+                    <input type="number" id="experiencia" min="0" max="50" required>
+                </div>
+            </div>
+            <div class="form-grupo">
+                <label>Especialidades (separe por vírgula)</label>
+                <input type="text" id="especialidades" placeholder="Lavagem simples, polimento, higienização">
+            </div>
+            <button type="submit" class="btn">Enviar Cadastro</button>
+        </form>
+
+        <div id="msgSucesso" class="msg-sucesso">
+            ✅ Cadastro enviado! Aguarde a aprovação da administração.
+        </div>
+
+        <div class="link">
+            <a href="index.html">← Voltar ao início</a> | 
+            <a href="login_funcionario.html" id="linkJaTenho">Já tenho cadastro</a>
+        </div>
+    </div>
+
+    <script type="module">
+        import { auth, db } from "./js/firebase.js";
+        import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+        import { createUserWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+        import { doc, setDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+        import { CARGOS, STATUS_FUNCIONARIO, loginEmailSenha } from "./js/auth.js";
+
+        // Se já logado, redireciona
+        onAuthStateChanged(auth, (user) => {
+            if (user) window.location.href = "funcionario.html";
+        });
+
+        // Alterna entre cadastro e login
+        document.getElementById("linkJaTenho").addEventListener("click", async (e) => {
+            e.preventDefault();
+            const email = prompt("Digite seu e-mail:");
+            const senha = prompt("Digite sua senha:");
+            if (!email || !senha) return;
+            try {
+                await loginEmailSenha(email, senha);
+            } catch (err) {
+                alert("Erro: " + err.message);
+            }
+        });
+
+        const msgErro = document.getElementById("msgErro");
+        function mostrarErro(msg) {
+            msgErro.textContent = msg;
+            msgErro.style.display = "block";
+        }
+
+        // Máscara CPF
+        document.getElementById("cpf").addEventListener("input", (e) => {
+            let v = e.target.value.replace(/\D/g, "").slice(0, 11);
+            v = v.replace(/(\d{3})(\d)/, "$1.$2")
+                 .replace(/(\d{3})(\d)/, "$1.$2")
+                 .replace(/(\d{3})(\d{1,2})$/, "$1-$2");
+            e.target.value = v;
+        });
+
+        // Máscara telefone
+        document.getElementById("telefone").addEventListener("input", (e) => {
+            let v = e.target.value.replace(/\D/g, "").slice(0, 11);
+            if (v.length > 10) {
+                v = v.replace(/(\d{2})(\d{5})(\d{4})/, "($1) $2-$3");
+            } else {
+                v = v.replace(/(\d{2})(\d{4})(\d{0,4})/, "($1) $2-$3");
+            }
+            e.target.value = v;
+        });
+
+        document.getElementById("formCadastroFunc").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const dados = {
+                nome: document.getElementById("nome").value.trim(),
+                cpf: document.getElementById("cpf").value.trim(),
+                telefone: document.getElementById("telefone").value.trim(),
+                email: document.getElementById("email").value.trim(),
+                senha: document.getElementById("senha").value,
+                cidade: document.getElementById("cidade").value.trim(),
+                experiencia: parseInt(document.getElementById("experiencia").value),
+                especialidades: document.getElementById("especialidades").value.split(",").map(s => s.trim()).filter(Boolean)
+            };
+
+            try {
+                const cred = await createUserWithEmailAndPassword(auth, dados.email, dados.senha);
+                await setDoc(doc(db, "usuarios", cred.user.uid), {
+                    uid: cred.user.uid,
+                    email: dados.email,
+                    cargo: CARGOS.FUNCIONARIO,
+                    statusFuncionario: STATUS_FUNCIONARIO.PENDENTE,
+                    nome: dados.nome,
+                    cpf: dados.cpf,
+                    telefone: dados.telefone,
+                    cidade: dados.cidade,
+                    experiencia: dados.experiencia,
+                    especialidades: dados.especialidades,
+                    fotoUrl: "",
+                    criadoEm: new Date().toISOString(),
+                    aprovadoEm: null,
+                    avaliadoPor: null
+                });
+                document.getElementById("formCadastroFunc").style.display = "none";
+                document.getElementById("msgSucesso").style.display = "block";
+            } catch (err) {
+                mostrarErro("Erro: " + err.message);
+            }
+        });
+    </script>
+</body>
+</html>

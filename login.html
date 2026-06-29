@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Área do Cliente — Lava Jato Express</title>
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #0f0f0f, #1a1a1a);
+            color: #E8DCC4;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        .auth-container {
+            background: #1a1a1a;
+            border: 2px solid #C8A97E;
+            border-radius: 16px;
+            padding: 40px;
+            width: 100%;
+            max-width: 420px;
+        }
+        .auth-container h1 {
+            color: #C8A97E;
+            text-align: center;
+            margin-bottom: 10px;
+            font-size: 28px;
+        }
+        .auth-container .sub {
+            text-align: center;
+            color: #888;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+        .tabs {
+            display: flex;
+            margin-bottom: 25px;
+            border-bottom: 1px solid #333;
+        }
+        .tab {
+            flex: 1;
+            padding: 12px;
+            text-align: center;
+            cursor: pointer;
+            color: #888;
+            border-bottom: 2px solid transparent;
+            transition: all 0.2s;
+        }
+        .tab.ativo { color: #C8A97E; border-bottom-color: #C8A97E; }
+        .form-grupo { margin-bottom: 18px; }
+        .form-grupo label {
+            display: block;
+            margin-bottom: 6px;
+            color: #C8A97E;
+            font-size: 13px;
+        }
+        .form-grupo input {
+            width: 100%;
+            padding: 12px;
+            background: #0f0f0f;
+            border: 1px solid #333;
+            border-radius: 8px;
+            color: #E8DCC4;
+            font-size: 14px;
+        }
+        .form-grupo input:focus {
+            outline: none;
+            border-color: #C8A97E;
+        }
+        .btn {
+            width: 100%;
+            padding: 14px;
+            background: #C8A97E;
+            color: #0f0f0f;
+            border: none;
+            border-radius: 8px;
+            font-size: 15px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .btn:hover { background: #b89868; }
+        .btn-google {
+            background: #fff;
+            color: #333;
+            margin-top: 10px;
+        }
+        .btn-google:hover { background: #eee; }
+        .divider {
+            text-align: center;
+            color: #666;
+            margin: 20px 0;
+            font-size: 12px;
+        }
+        .link {
+            text-align: center;
+            margin-top: 20px;
+            font-size: 13px;
+            color: #888;
+        }
+        .link a { color: #C8A97E; text-decoration: none; }
+        .msg-erro {
+            background: rgba(220,53,69,0.15);
+            color: #ff6b6b;
+            padding: 10px;
+            border-radius: 6px;
+            font-size: 13px;
+            margin-bottom: 15px;
+            display: none;
+        }
+        .form-pane { display: none; }
+        .form-pane.ativo { display: block; }
+    </style>
+</head>
+<body>
+    <div class="auth-container">
+        <h1>🚗 Lava Jato Express</h1>
+        <p class="sub">Área do Cliente</p>
+
+        <div class="tabs">
+            <div class="tab ativo" data-tab="login">Entrar</div>
+            <div class="tab" data-tab="cadastro">Cadastrar</div>
+        </div>
+
+        <div id="msgErro" class="msg-erro"></div>
+
+        <!-- LOGIN -->
+        <form id="formLogin" class="form-pane ativo">
+            <div class="form-grupo">
+                <label>E-mail</label>
+                <input type="email" id="loginEmail" required>
+            </div>
+            <div class="form-grupo">
+                <label>Senha</label>
+                <input type="password" id="loginSenha" required>
+            </div>
+            <button type="submit" class="btn">Entrar</button>
+            <div class="divider">ou</div>
+            <button type="button" id="btnGoogle" class="btn btn-google">Entrar com Google</button>
+            <div class="link">
+                <a href="#" id="linkEsqueci">Esqueci minha senha</a>
+            </div>
+        </form>
+
+        <!-- CADASTRO -->
+        <form id="formCadastro" class="form-pane">
+            <div class="form-grupo">
+                <label>Nome completo</label>
+                <input type="text" id="cadNome" required>
+            </div>
+            <div class="form-grupo">
+                <label>Telefone</label>
+                <input type="tel" id="cadTelefone" placeholder="(31) 99999-9999" required>
+            </div>
+            <div class="form-grupo">
+                <label>E-mail</label>
+                <input type="email" id="cadEmail" required>
+            </div>
+            <div class="form-grupo">
+                <label>Senha (mín. 6 caracteres)</label>
+                <input type="password" id="cadSenha" minlength="6" required>
+            </div>
+            <button type="submit" class="btn">Criar conta</button>
+        </form>
+
+        <div class="link" style="margin-top:30px;">
+            <a href="index.html">← Voltar ao início</a>
+        </div>
+    </div>
+
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+    import {
+      getAuth,
+      signInWithEmailAndPassword,
+      signInWithPopup,
+      GoogleAuthProvider,
+      sendPasswordResetEmail,
+      onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+
+    import { getFirestore, doc, setDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyAjCBKdyfV6O_xQ-cKb1yUhAQ4iA7_DQTI",
+      authDomain: "express-26115.firebaseapp.com",
+      projectId: "express-26115",
+      storageBucket: "express-26115.firebasestorage.app",
+      messagingSenderId: "656426136948",
+      appId: "1:656426136948:web:11b8f902235fa570b4e821",
+      measurementId: "G-3LPP2TVW7C"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+    const provider = new GoogleAuthProvider();
+
+    async function salvarDadosDoUsuario(user) {
+        const userRef = doc(db, "usuarios", user.uid);
+        await setDoc(userRef, {
+            uid: user.uid,
+            nome: user.displayName || "Cliente",
+            email: user.email,
+            foto: user.photoURL || "",
+            ultimaAtualizacao: new Date()
+        }, { merge: true });
+    }
+
+    // CONEXÃO: Redireciona direto para minha_conta.html se detectar sessão ativa
+    onAuthStateChanged(auth, async (user) => {
+        if (user) {
+            try {
+                await salvarDadosDoUsuario(user);
+                window.location.href = "minha_conta.html";
+            } catch (error) {
+                console.error("Erro ao guardar dados do utilizador:", error);
+            }
+        }
+    });
+
+    document.getElementById("formLogin").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const email = document.getElementById("loginEmail").value;
+        const senha = document.getElementById("loginSenha").value;
+
+        try {
+            await signInWithEmailAndPassword(auth, email, senha);
+        } catch(error) {
+            alert("E-mail ou senha inválidos.");
+            console.error(error);
+        }
+    });
+
+    document.getElementById("btnGoogleLogin").addEventListener("click", async () => {
+        try {
+            await signInWithPopup(auth, provider);
+        } catch (error) {
+            alert("Erro ao entrar com o Google.");
+            console.error(error);
+        }
+    });
+
+    document.getElementById("btnEsqueciSenha").addEventListener("click", async (e) => {
+        e.preventDefault();
+        const email = document.getElementById("loginEmail").value;
+        if (!email) {
+            return alert("Por favor, preencha o campo de E-mail acima para receber o link de redefinição.");
+        }
+        try {
+            await sendPasswordResetEmail(auth, email);
+            alert("E-mail de recuperação de senha enviado com sucesso!");
+        } catch(error) {
+            alert("Erro ao processar recuperação.");
+            console.error(error);
+        }
+    });
+</script>
+</body>
+</html>

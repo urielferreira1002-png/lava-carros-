@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Painel Administrativo — Lava Jato Express</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="style-auth.css">
+</head>
+<body data-theme="preto-premium">
+    <div class="shell">
+        <!-- TOPBAR -->
+        <div class="topbar">
+            <div class="topbar-logo">
+                🔐 Painel Admin <span style="font-weight:400; font-size:0.9rem; color:var(--texto-sec); margin-left:8px;" id="adminNome">Carregando...</span>
+            </div>
+            <button class="btn btn-perigo" id="btnSair"> Sair</button>
+        </div>
+
+        <!-- TABS -->
+        <div class="tabs" style="margin-top: 20px;">
+            <button class="tab-item ativo" data-tab="dashboard">📊 Dashboard</button>
+            <button class="tab-item" data-tab="agendamentos">📅 Agendamentos</button>
+            <button class="tab-item" data-tab="funcionarios">🧑‍🔧 Funcionários</button>
+            <button class="tab-item" data-tab="clientes">👥 Clientes</button>
+            <button class="tab-item" data-tab="galeria">📸 Galeria</button>
+        </div>
+
+        <!-- CONTEÚDO -->
+        
+        <!-- DASHBOARD -->
+        <section id="secao-dashboard" class="secao ativa">
+            <div class="grid-dash">
+                <div class="stat-card">
+                    <div class="valor" id="kpiFaturamento">R$ 0,00</div>
+                    <div class="label">Faturamento Total</div>
+                </div>
+                <div class="stat-card">
+                    <div class="valor" id="kpiAgendamentos">0</div>
+                    <div class="label">Agendamentos</div>
+                </div>
+                <div class="stat-card">
+                    <div class="valor" id="kpiFuncionariosAtivos">0</div>
+                    <div class="label">Funcionários Ativos</div>
+                </div>
+                <div class="stat-card">
+                    <div class="valor" id="kpiPendentes" style="color: var(--alerta);">0</div>
+                    <div class="label">Cadastros Pendentes</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- AGENDAMENTOS -->
+        <section id="secao-agendamentos" class="secao">
+            <div class="card-glass">
+                <h3 style="color: var(--destaque); margin-bottom: 16px;">📅 Todos os Agendamentos</h3>
+                <div id="listaAgendamentos">
+                    <div class="empty-state"><span class="emoji">📭</span><p>Carregando agendamentos...</p></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- FUNCIONÁRIOS -->
+        <section id="secao-funcionarios" class="secao">
+            <div class="card-glass">
+                <h3 style="color: var(--destaque); margin-bottom: 16px;">🧑🔧 Gestão de Equipe</h3>
+                <div id="listaFuncionarios">
+                    <div class="empty-state"><span class="emoji">📭</span><p>Carregando funcionários...</p></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- CLIENTES -->
+        <section id="secao-clientes" class="secao">
+            <div class="card-glass">
+                <h3 style="color: var(--destaque); margin-bottom: 16px;">👥 Base de Clientes</h3>
+                <div id="listaClientes">
+                    <div class="empty-state"><span class="emoji">📭</span><p>Carregando clientes...</p></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- GALERIA -->
+        <section id="secao-galeria" class="secao">
+            <div class="card-glass">
+                <h3 style="color: var(--destaque); margin-bottom: 16px;">📸 Galeria de Fotos</h3>
+                <div style="margin-bottom: 20px;">
+                    <label class="btn btn-primario" style="cursor: pointer;">
+                        ⬆️ Enviar Nova Foto
+                        <input type="file" id="inputUploadFoto" accept="image/*" style="display: none;">
+                    </label>
+                </div>
+                <div id="gridGaleria" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px;">
+                    <div class="empty-state" style="grid-column: 1/-1;"><span class="emoji">📷</span><p>Nenhuma foto na galeria.</p></div>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <script type="module" src="admin.js"></script>
+</body>
+</html>

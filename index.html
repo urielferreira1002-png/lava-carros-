@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Lava Jato Express — Lavagem automotiva domiciliar premium em Belo Horizonte. Agende agora!">
+    <meta name="keywords" content="lava jato, lavagem automotiva, Belo Horizonte, domiciliar, polimento, higienização">
+    <meta name="theme-color" content="#C8A97E">
+    <title>Lava Jato Express — Rápido, Prático e Eficiente</title>
+    
+    <!-- PWA -->
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="img/icon-192.png">
+    
+    <!-- CSS -->
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="style-auth.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    
+    <!-- jsPDF para recibos (opcional, usado pelo financeiro.js se reativado) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    
+    <style>
+        /* ===== BOTÃO DE LOGIN/CONTA DINÂMICO ===== */
+        .btn-conta-header {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(200, 169, 126, 0.1);
+            border: 1px solid var(--border);
+            color: var(--destaque);
+            font-family: 'Poppins', sans-serif;
+            font-size: 0.85rem;
+            font-weight: 600;
+            padding: 8px 18px;
+            border-radius: 100px;
+            transition: all 0.3s ease;
+            text-decoration: none;
+        }
+        .btn-conta-header:hover {
+            background: rgba(200, 169, 126, 0.2);
+            border-color: var(--destaque);
+            transform: translateY(-1px);
+        }
+        
+        /* ===== HERO BADGES SECUNDÁRIOS ===== */
+        .hero-acoes-secundarias {
+            display: flex;
+            gap: 12px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        .btn-fantasma-hero {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 12px 24px;
+            border-radius: 8px;
+            background: transparent;
+            border: 1px solid var(--border);
+            color: var(--texto-sec);
+            font-family: 'Poppins', sans-serif;
+            font-size: 0.9rem;
+            font-weight: 500;
+            text-decoration: none;
+            transition: all 0.3s ease;
+        }
+        .btn-fantasma-hero:hover {
+            background: rgba(200, 169, 126, 0.08);
+            border-color: var(--destaque);
+            color: var(--destaque);
+        }
+        
+        /* ===== PAINEL DE STATUS DO PEDIDO ===== */
+        #painelStatusPedido { display: none; margin-top: 24px; }
+        .status-pedido-card {
+            background: var(--card);
+            backdrop-filter: blur(14px);
+            border: 1px solid var(--border);
+            border-radius: 18px;
+            padding: 24px;
+            text-align: center;
+        }
+        .status-pedido-titulo {
+            font-family: 'Montserrat', sans-serif;
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: var(--destaque);
+            margin-bottom: 8px;
+        }
+        .status-pedido-atual {
+            font-size: 1.3rem;
+            font-weight: 800;
+            color: var(--texto);
+            margin-bottom: 20px;
+        }
+        .etapas-status-container {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0;
+            margin: 20px 0;
+            flex-wrap: wrap;
+        }
+        .etapa-status {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+            min-width: 70px;
+        }
+        .etapa-bolinha {
+            width: 36px; height: 36px;
+            border-radius: 50%;
+            background: var(--bg2);
+            border: 2px solid var(--border);
+            display: flex; align-items: center; justify-content: center;
+            font-weight: 700; color: var(--texto-sec); font-size: 0.9rem;
+            transition: all 0.3s ease;
+        }
+        .etapa-status.concluida .etapa-bolinha {
+            background: var(--destaque);
+            border-color: var(--destaque);
+            color: var(--destaque-texto);
+        }
+        .etapa-label { font-size: 0.75rem; color: var(--texto-sec); text-align: center; }
+        .etapa-status.concluida .etapa-label { color: var(--destaque); font-weight: 600; }
+        .etapa-linha {
+            width: 30px; height: 2px;
+            background: var(--border);
+            margin: 0 4px; margin-bottom: 24px;
+        }
+        .status-lavador { margin-top: 12px; color: var(--texto-sec); font-size: 0.9rem; }
+        .status-cancelado { border-left: 4px solid var(--erro); }
+        
+        /* ===== BLOCO DE ENDEREÇO ===== */
+        .bloco-endereco {
+            background: var(--bg2);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 20px;
+            margin-top: 16px;
+        }
+        .bloco-endereco-titulo {
+            font-weight: 700; color: var(--destaque);
+            margin-bottom: 14px; font-size: 0.95rem;
+        }
+        .input-endereco {
+            width: 100%; background: var(--bg); border: 1px solid var(--border);
+            padding: 12px 14px; border-radius: 10px; color: var(--texto);
+            font-size: 0.9rem; margin-bottom: 10px; outline: none;
+        }
+        .input-endereco:focus { border-color: var(--destaque); }
+        .linha-gps { margin-bottom: 12px; }
+        .btn-gps {
+            background: rgba(200,169,126,0.1); border: 1px solid var(--destaque);
+            color: var(--destaque); padding: 10px 18px; border-radius: 10px;
+            font-weight: 600; cursor: pointer; font-size: 0.85rem; width: 100%;
+            transition: all 0.3s ease;
+        }
+        .btn-gps:hover:not(:disabled) { background: rgba(200,169,126,0.2); }
+        .btn-gps:disabled { opacity: 0.6; cursor: not-allowed; }
+        .status-endereco { font-size: 0.8rem; margin-bottom: 10px; color: var(--texto-sec); }
+        .status-endereco.sucesso { color: var(--sucesso); }
+        .status-endereco.erro { color: var(--erro); }
+        #mapaAgendamento {
+            height: 250px; border-radius: 12px; border: 1px solid var(--border);
+            margin-bottom: 14px; background: var(--bg);
+        }
+        .resumo-valores {
+            display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+            padding: 14px; background: var(--bg); border-radius: 10px;
+            border: 1px solid var(--border); margin-bottom: 14px;
+        }
+        .resumo-item { display: flex; justify-content: space-between; font-size: 0.85rem; }
+        .resumo-item .label { color: var(--texto-sec); }
+        .resumo-item .valor { color: var(--texto); font-weight: 600; }
+        .resumo-item.total { grid-column: 1/-1; border-top: 1px solid var(--border); padding-top: 8px; margin-top: 4px; }
+        .resumo-item.total .label { color: var(--destaque); font-weight: 700; font-size: 1rem; }
+        .resumo-item.total .valor { color: var(--destaque); font-weight: 800; font-size: 1.1rem; }
+        .btn-rota-maps {
+            display: none; width: 100%; padding: 12px; border-radius: 10px;
+            background: rgba(44,130,255,0.1); border: 1px solid rgba(44,130,255,0.3);
+            color: #6aa6ff; font-weight: 600; cursor: pointer; font-size: 0.85rem;
+            transition: all 0.3s ease;
+        }
+        .btn-rota-maps.visivel { display: block; }
+        .btn-rota-maps:hover { background: rgba(44,130,255,0.2); }
+        
+        /* ===== CARD LINK (serviços clicáveis) ===== */
+        .card-link { text-decoration: none; color: inherit; display: block; }
+        .btn-servico {
+            display: inline-block; margin-top: 12px; padding: 8px 16px;
+            background: var(--destaque); color: var(--destaque-texto);
+            border-radius: 8px; font-weight: 600; font-size: 0.8rem;
+        }
+        .preco { display: block; margin-top: 8px; color: var(--destaque); font-weight: 800; font-size: 1.2rem; }
+        
+        /* ===== GALERIA GRID ===== */
+        .galeria-grid {
+            display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 16px; margin-top: 20px;
+        }
+        
+        /* ===== MSG SUCESSO ===== */
+        #msgSucesso {
+            display: none; background: rgba(37,211,102,0.1); border: 1px solid rgba(37,211,102,0.3);
+            color: var(--sucesso); padding: 16px; border-radius: 12px;
+            margin-top: 16px; text-align: center; font-weight: 600;
+        }
+        
+        /* ===== BTN ADM FLUTUANTE ===== */
+        .btn-adm {
+            position: fixed; bottom: 20px; right: 20px;
+            background: rgba(20,20,20,0.9); border: 1px solid var(--border);
+            color: var(--texto-sec); padding: 10px 16px; border-radius: 12px;
+            font-size: 0.75rem; font-weight: 600; text-decoration: none;
+            z-index: 90; transition: all 0.3s ease; backdrop-filter: blur(10px);
+        }
+        .btn-adm:hover { color: var(--destaque); border-color: var(--destaque); }
+        
+        /* ===== RESPONSIVO ===== */
+        @media (max-width: 768px) {
+            .btn-conta-header { padding: 6px 12px; font-size: 0.8rem; }
+            .hero-acoes-secundarias { gap: 8px; }
+            .btn-fantasma-hero { padding: 10px 18px; font-size: 0.85rem; }
+            .etapas-status-container { gap: 4px; }
+            .etapa-bolinha { width: 30px; height: 30px; font-size: 0.8rem; }
+            .etapa-label { font-size: 0.65rem; }
+            .etapa-linha { width: 15px; }
+            .resumo-valores { grid-template-columns: 1fr; }
+            .btn-adm { bottom: 80px; }
+        }
+    </style>
+</head>
+<body data-theme="preto-premium">
+
+    <!-- LOADER COM PROTEÇÃO CONTRA INFINITO -->
+    <div id="loader" style="position:fixed; inset:0; background:var(--bg); z-index:9999; display:flex; align-items:center; justify-content:center; transition:opacity 0.5s;">
+        <div style="text-align:center;">
+            <div style="font-size:3rem; margin-bottom:12px; animation: pulse 1.5s infinite;">🚗</div>
+            <div style="color:var(--destaque); font-family:'Montserrat',sans-serif; font-weight:800;">LAVA JATO EXPRESS</div>
+            <div style="color:var(--texto-sec); font-size:0.8rem; margin-top:10px;" id="loaderStatus">Carregando...</div>
+        </div>
+    </div>
+    <style>@keyframes pulse { 0%,100%{transform:scale(1);opacity:1;} 50%{transform:scale(1.1);opacity:0.7;} }</style>
+    <script>
+        (function(){
+            window.__loaderTimeout = setTimeout(function(){
+                var l = document.getElementById("loader");
+                if(l){ console.warn("⚠️ Loader removido por timeout"); l.style.opacity="0"; setTimeout(function(){l.style.display="none";},500); }
+            }, 4000);
+            window.addEventListener("error", function(e){
+                var s = document.getElementById("loaderStatus");
+                if(s){ s.textContent="Corrigindo erro..."; s.style.color="#ff5c5c"; }
+            });
+        })();
+    </script>
+
+    <!-- HEADER -->
+    <header>
+        <a href="index.html" class="logo">
+            <img src="img/lava jato express.png" alt="Lava Jato Express" onerror="this.style.display='none'" style="height:36px; vertical-align:middle; margin-right:8px;">
+            Lava Jato <span>Express</span>
+        </a>
+        <nav id="menu">
+            <a href="#servicos">Serviços</a>
+            <a href="#galeria">Galeria</a>
+            <a href="sobre.html">Sobre</a>
+            <a href="#avaliacoes">Avaliações</a>
+            <a href="#agendamento">Agendar</a>
+            <a href="#contato">Contato</a>
+        </nav>
+        <div style="display:flex; align-items:center; gap:10px;">
+            <a href="login.html" class="btn-conta-header" id="btnContaHeader">
+                <span>👤</span>
+                <span id="textoBtnConta">Entrar</span>
+            </a>
+            <button class="menu-toggle" id="menuToggle" aria-label="Menu">☰</button>
+        </div>
+    </header>
+
+    <!-- MOBILE NAV -->
+    <div class="mobile-overlay" id="mobileOverlay"></div>
+    <nav class="mobile-nav" id="mobileNav">
+        <a href="#servicos">Serviços</a>
+        <a href="#galeria">Galeria</a>
+        <a href="sobre.html">Sobre</a>
+        <a href="#avaliacoes">Avaliações</a>
+        <a href="#agendamento">Agendar</a>
+        <a href="#contato">Contato</a>
+        <a href="login.html" id="linkContaMobile">👤 Entrar</a>
+        <a href="login_funcionario.html" style="color:var(--destaque);">🧑‍🔧 Trabalhe Conosco</a>
+    </nav>
+
+    <!-- HERO -->
+    <section class="hero">
+        <div class="hero-badge"><span>✨</span> Atendimento Domiciliar — BH</div>
+        <h1>Seu Carro<br><span>Impecável</span></h1>
+        <p>Qualidade, rapidez e cuidado profissional na porta da sua casa. Levamos toda a estrutura até você.</p>
+        <a href="#agendamento" class="btn btn-primario">Agendar Agora <span>→</span></a>
+        <div class="hero-acoes-secundarias">
+            <a href="login_funcionario.html" class="btn-fantasma-hero">🧑‍🔧 Trabalhe Conosco</a>
+            <a href="sobre.html" class="btn-fantasma-hero">Conheça nossa história</a>
+        </div>
+    </section>
+
+    <!-- OFERTAS -->
+    <section class="promocoes">
+        <span class="section-label">Ofertas Especiais</span>
+        <h2>Promoções da Semana</h2>
+        <div class="cards">
+            <div class="card">
+                <h3>🎁 Primeira Lavagem</h3>
+                <p>Clientes novos ganham 10% de desconto na primeira lavagem.</p>
+                <a href="#agendamento" class="btn btn-primario" style="font-size:0.85rem; padding:10px 20px;">10% OFF</a>
+            </div>
+            <div class="card">
+                <h3>✨ Completa + Cera</h3>
+                <p>Contrate lavagem completa e receba aplicação de cera com valor especial.</p>
+                <a href="#agendamento" class="btn btn-primario" style="font-size:0.85rem; padding:10px 20px;">Oferta Limitada</a>
+            </div>
+            <div class="card">
+                <h3>🤝 Indique um Amigo</h3>
+                <p>Indicou um cliente? Ganhe desconto no próximo serviço realizado.</p>
+                <a href="#agendamento" class="btn btn-primario" style="font-size:0.85rem; padding:10px 20px;">Benefício Exclusivo</a>
+            </div>
+        </div>
+    </section>
+
+    <!-- SERVIÇOS -->
+    <section class="servicos" id="servicos">
+        <span class="section-label">Serviços em destaque</span>
+        <h2>Nossos Serviços Premium</h2>
+        <p class="section-subtitle">Escolha o serviço ideal para o seu veículo</p>
+        <div class="cards">
+            <a href="lavagemsimple.html" class="card-link">
+                <div class="card">
+                    <h3>💧 Lavagem Simples</h3>
+                    <p>Limpeza externa completa com qualidade profissional.</p>
+                    <span class="preco">R$ 30,00</span>
+                    <span class="btn-servico">Ver Detalhes</span>
+                </div>
+            </a>
+            <a href="LavagemCompleta.html" class="card-link">
+                <div class="card">
+                    <h3>🚿 Lavagem Completa</h3>
+                    <p>Limpeza interna e externa com acabamento profissional.</p>
+                    <span class="preco">R$ 60,00</span>
+                    <span class="btn-servico">Ver Detalhes</span>
+                </div>
+            </a>
+            <a href="HigienizacaoInterna.html" class="card-link">
+                <div class="card">
+                    <h3>🧼 Higienização Interna</h3>
+                    <p>Limpeza profunda, remoção de odores e higienização total.</p>
+                    <span class="preco">R$ 120,00</span>
+                    <span class="btn-servico">Ver Detalhes</span>
+                </div>
+            </a>
+            <a href="PolimentoTecnico.html" class="card-link">
+                <div class="card">
+                    <h3>✨ Polimento Técnico</h3>
+                    <p>Correção visual, brilho intenso e proteção da pintura.</p>
+                    <span class="preco">R$ 250,00</span>
+                    <span class="btn-servico">Ver Detalhes</span>
+                </div>
+            </a>
+        </div>
+    </section>
+
+    <!-- GALERIA -->
+    <section class="galeria" id="galeria">
+        <span class="section-label">Transformações Recentes</span>
+        <h2>Galeria de Resultados</h2>
+        <p class="section-subtitle">Veja alguns dos nossos trabalhos recentes</p>
+        <div class="galeria-grid" id="galeriaPublica">
+            <p style="grid-column:1/-1; text-align:center; color:var(--texto-sec); padding:20px;">Carregando galeria...</p>
+        </div>
+    </section>
+
+    <!-- SOBRE -->
+    <section class="sobre">
+        <span class="section-label">Sobre nós</span>
+        <h2>Por que escolher o Lava Jato Express?</h2>
+        <p>Somos especialistas em lavagem automotiva domiciliar em Belo Horizonte. Levamos toda a estrutura profissional até você, com produtos de alta qualidade e cuidado em cada detalhe.</p>
+        <div style="text-align:center; margin-top:30px;">
+            <a href="sobre.html" class="btn btn-fantasma">Saiba Mais →</a>
+        </div>
+    </section>
+
+    <!-- AVALIAÇÕES -->
+    <section class="avaliacoes" id="avaliacoes">
+        <span class="section-label">Depoimentos</span>
+        <h2>O que nossos clientes dizem</h2>
+        <div class="avaliacoes-grid">
+            <div class="avaliacao">
+                <h3>⭐⭐⭐⭐⭐ Excelente!</h3>
+                <p>"Serviço impecável! O carro ficou parecendo novo."</p>
+                <strong>— Carlos M., Savassi</strong>
+            </div>
+            <div class="avaliacao">
+                <h3>⭐⭐⭐⭐⭐ Muito profissional</h3>
+                <p>"Equipe pontual, educada e caprichosa."</p>
+                <strong>— Juliana S., Lourdes</strong>
+            </div>
+            <div class="avaliacao">
+                <h3>⭐⭐⭐⭐⭐ Surpreendeu!</h3>
+                <p>"A higienização interna ficou perfeita."</p>
+                <strong>— Roberto A., Belvedere</strong>
+            </div>
+        </div>
+    </section>
+
+    <!-- AGENDAMENTO -->
+    <section class="agendamento" id="agendamento">
+        <span class="section-label">Marque o seu</span>
+        <h2>Agende Seu Horário</h2>
+        <p>Preencha os dados abaixo e confirme seu agendamento</p>
+        
+        <form id="formAgendamento">
+            <input type="text" id="nome" placeholder="Nome completo" required>
+            <input type="tel" id="telefone" placeholder="WhatsApp (31) 99999-9999" required>
+            
+            <select id="servico" required>
+                <option value="">Escolha um Serviço</option>
+                <option value="Lavagem Simples">Lavagem Simples — R$ 30,00</option>
+                <option value="Lavagem Completa">Lavagem Completa — R$ 60,00</option>
+                <option value="Higienização">Higienização — R$ 120,00</option>
+                <option value="Polimento">Polimento — R$ 250,00</option>
+            </select>
+            
+            <input type="text" id="veiculo" placeholder="Modelo do veículo" required>
+            <input type="text" id="placa" placeholder="Placa" required>
+            <input type="date" id="data" required>
+            
+            <select id="hora" required>
+                <option value="">Escolha um Horário</option>
+                <option value="08:00">08:00</option>
+                <option value="09:00">09:00</option>
+                <option value="10:00">10:00</option>
+                <option value="11:00">11:00</option>
+                <option value="12:00">12:00</option>
+                <option value="13:00">13:00</option>
+                <option value="14:00">14:00</option>
+                <option value="15:00">15:00</option>
+                <option value="16:00">16:00</option>
+                <option value="17:00">17:00</option>
+            </select>
+            
+            <!-- BLOCO DE ENDEREÇO -->
+            <div class="bloco-endereco">
+                <div class="bloco-endereco-titulo">📍 Endereço de Atendimento</div>
+                <input type="text" id="cep" class="input-endereco" placeholder="CEP (00000-000)" maxlength="9">
+                <input type="text" id="rua" class="input-endereco" placeholder="Rua / Logradouro" readonly>
+                <input type="text" id="bairro" class="input-endereco" placeholder="Bairro" readonly>
+                <input type="text" id="numero" class="input-endereco" placeholder="Número">
+                
+                <div class="linha-gps">
+                    <button type="button" class="btn-gps" id="btnUsarGps">📡 Usar minha localização</button>
+                </div>
+                
+                <div class="status-endereco" id="statusEndereco"></div>
+                <div id="mapaAgendamento"></div>
+                
+                <div class="resumo-valores">
+                    <div class="resumo-item"><div class="label">Distância</div><div class="valor" id="resumoDistancia">—</div></div>
+                    <div class="resumo-item"><div class="label">Chegada est.</div><div class="valor" id="resumoTempo">—</div></div>
+                    <div class="resumo-item"><div class="label">Frete</div><div class="valor" id="resumoFrete">R$ 0,00</div></div>
+                    <div class="resumo-item"><div class="label">Serviço</div><div class="valor" id="resumoServico">R$ 0,00</div></div>
+                    <div class="resumo-item total"><div class="label">Total</div><div class="valor" id="resumoTotal">R$ 0,00</div></div>
+                </div>
+                
+                <button type="button" class="btn-rota-maps" id="btnAbrirRota">🗺️ Abrir rota no Google Maps</button>
+            </div>
+            
+            <button type="submit" id="btnConfirmarAgendamento" class="btn btn-primario btn-bloco" style="margin-top:16px; padding:16px; font-size:1rem;">
+                Confirmar Agendamento via WhatsApp
+            </button>
+        </form>
+        
+        <div id="msgSucesso">✅ Agendamento registrado com sucesso! Você receberá uma confirmação em breve.</div>
+        <div id="painelStatusPedido"></div>
+    </section>
+
+    <!-- CONTATO -->
+    <section class="contato" id="contato">
+        <span class="section-label">Contato</span>
+        <h2>Fale Conosco</h2>
+        <p>📞 <a href="tel:+553191486870">(31) 9148-6870</a></p>
+        <p>📍 Belo Horizonte — MG</p>
+        <p>✉️ <a href="mailto:contato@lavajatoexpress.com">contato@lavajatoexpress.com</a></p>
+    </section>
+
+    <!-- FOOTER -->
+    <footer>
+        <p>© 2026 Lava Jato Express — Todos os direitos reservados</p>
+    </footer>
+
+    <!-- BOTÃO FLUTUANTE ADM -->
+    <a href="login_adm.html" class="btn-adm" title="Acesso administrativo">🔐 Painel ADM</a>
+
+    <!-- SCRIPTS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script type="module" src="script.js"></script>
+    
+    <!-- DETECÇÃO DE USUÁRIO LOGADO (redireciona dinamicamente) -->
+    <script type="module">
+        import { auth } from "./firebase.js";
+        import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+        import { obterPerfilUsuario, CARGOS } from "./auth.js";
+
+        onAuthStateChanged(auth, async (user) => {
+            const btnConta = document.getElementById("btnContaHeader");
+            const textoBtn = document.getElementById("textoBtnConta");
+            const linkMobile = document.getElementById("linkContaMobile");
+
+            if (user) {
+                const perfil = await obterPerfilUsuario(user.uid);
+                const nome = perfil?.nome || user.email?.split("@")[0] || "Cliente";
+                let destino = "cliente.html";
+                let icone = "👤";
+                let texto = nome.split(" ")[0];
+
+                if (perfil?.cargo === CARGOS.ADMIN || perfil?.cargo === CARGOS.GERENTE) {
+                    destino = "admin.html"; icone = "🔐"; texto = "Painel";
+                } else if (perfil?.cargo === CARGOS.FUNCIONARIO) {
+                    destino = "Funcionario.html"; icone = "🧑‍🔧"; texto = "Meus Serviços";
+                }
+
+                if (btnConta) { btnConta.href = destino; btnConta.querySelector("span:first-child").textContent = icone; }
+                if (textoBtn) textoBtn.textContent = texto;
+                if (linkMobile) { linkMobile.href = destino; linkMobile.textContent = `${icone} ${texto}`; }
+            } else {
+                if (btnConta) btnConta.href = "login.html";
+                if (textoBtn) textoBtn.textContent = "Entrar";
+                if (linkMobile) { linkMobile.href = "login.html"; linkMobile.textContent = "👤 Entrar"; }
+            }
+        });
+    </script>
+    
+    <!-- SERVICE WORKER -->
+    <script>
+        if ("serviceWorker" in navigator) {
+            navigator.serviceWorker.register("service-worker.js")
+                .then(() => console.log("✅ Service Worker registrado"))
+                .catch(err => console.log("❌ Erro SW:", err));
+        }
+    </script>
+</body>
+</html>

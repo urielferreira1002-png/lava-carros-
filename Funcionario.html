@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Área do Funcionário — Lava Jato Express</title>
+<link rel="stylesheet" href="css/style.css">
+<style>
+:root{
+    --preto:#080808; --card:#111111; --dourado:#C8A97E; --bege:#E8DCC4; --input-bg:#161616;
+}
+*{ margin:0; padding:0; box-sizing:border-box; }
+body{
+    background:var(--preto); color:var(--bege); font-family:'Segoe UI', sans-serif;
+    min-height:100vh; padding: 20px;
+}
+
+/* ===== TELAS DE AUTENTICAÇÃO (login/cadastro/recuperação) ===== */
+.tela-auth{
+    display:none; max-width:440px; margin:40px auto; background:var(--card);
+    border:1px solid rgba(200,169,126,.15); padding:36px 30px; border-radius:16px;
+    box-shadow:0 10px 30px rgba(0,0,0,.5);
+}
+.tela-auth.ativa{ display:block; }
+.tela-auth h2{ color:var(--dourado); text-align:center; margin-bottom:8px; font-size:22px; }
+.tela-auth .subtitulo{ text-align:center; color:#777; font-size:13px; margin-bottom:26px; }
+
+.campo{ margin-bottom:16px; }
+.campo label{ display:block; font-size:11px; text-transform:uppercase; letter-spacing:1px; margin-bottom:6px; color:#777; font-weight:600; }
+.campo input{
+    width:100%; background:var(--input-bg); border:1px solid rgba(200,169,126,.2); padding:12px 14px;
+    border-radius:8px; color:var(--bege); font-size:14px; outline:none; transition:.2s;
+}
+.campo input:focus{ border-color:var(--dourado); }
+.campo-foto{ display:flex; align-items:center; gap:14px; }
+.preview-foto{ width:64px; height:64px; border-radius:50%; object-fit:cover; border:2px solid var(--dourado); background:#1a1a1a; flex-shrink:0; }
+
+.btn-acao{
+    width:100%; background:var(--dourado); color:#000; border:none; padding:14px; border-radius:8px;
+    font-size:14px; font-weight:700; cursor:pointer; transition:.2s; text-transform:uppercase; margin-top:8px;
+}
+.btn-acao:hover{ opacity:.9; transform:translateY(-1px); }
+.btn-acao:disabled{ opacity:.5; cursor:wait; transform:none; }
+
+.link-trocar{ text-align:center; margin-top:18px; font-size:13px; }
+.link-trocar a{ color:var(--dourado); cursor:pointer; text-decoration:underline; }
+
+.aviso-status{
+    text-align:center; padding:60px 30px; max-width:480px; margin:60px auto; background:var(--card);
+    border-radius:16px; border:1px solid rgba(200,169,126,.15);
+}
+.aviso-status .icone{ font-size:48px; margin-bottom:16px; }
+.aviso-status h3{ color:var(--dourado); margin-bottom:10px; }
+.aviso-status p{ color:#999; font-size:14px; line-height:1.6; }
+
+.msg-erro{ color:#ff6b6b; font-size:13px; text-align:center; margin-top:12px; min-height:18px; }
+.msg-sucesso{ color:#48c878; font-size:13px; text-align:center; margin-top:12px; min-height:18px; }
+
+/* ===== DASHBOARD DO FUNCIONÁRIO ===== */
+#dashboardFuncionario{ display:none; max-width:760px; margin:0 auto; }
+#dashboardFuncionario.ativa{ display:block; }
+
+.header-func{
+    display:flex; justify-content:space-between; align-items:center; margin-bottom:30px;
+    padding-bottom:16px; border-bottom:1px solid rgba(200,169,126,.15); flex-wrap: wrap; gap: 12px;
+}
+.header-func .user-info{ display:flex; align-items:center; gap:12px; }
+.header-func img{ width:48px; height:48px; border-radius:50%; object-fit:cover; border:2px solid var(--dourado); }
+.btn-sair{
+    background:transparent; color:#ff4d4d; border:1px solid rgba(255,77,77,.3); padding:8px 14px;
+    border-radius:8px; cursor:pointer; font-size:12px; font-weight:600;
+}
+.btn-sair:hover{ background:rgba(255,77,77,.1); }
+
+.abas-func{ display:flex; gap:8px; margin-bottom:24px; flex-wrap:wrap; }
+.aba-func-btn{
+    background:var(--card); border:1px solid rgba(200,169,126,.15); color:#888; padding:10px 18px;
+    border-radius:8px; cursor:pointer; font-size:13px; font-weight:600; transition:.2s;
+}
+.aba-func-btn.ativa{ background:rgba(200,169,126,.12); color:var(--dourado); border-color:var(--dourado); }
+
+.painel-func{ display:none; }
+.painel-func.ativa{ display:block; }
+
+.card-servico{
+    background:var(--card); border:1px solid rgba(200,169,126,.12); border-radius:14px;
+    padding:20px; margin-bottom:14px;
+}
+.card-servico h3{ color:var(--dourado); margin-bottom:8px; }
+.card-servico p{ color:#aaa; font-size:13px; margin-bottom:4px; }
+.card-servico .acoes-servico{ display:flex; gap:8px; margin-top:14px; flex-wrap:wrap; }
+.acoes-servico select, .acoes-servico button{
+    flex:1; min-width:140px; padding:10px; border-radius:8px; border:1px solid rgba(200,169,126,.2);
+    background:var(--input-bg); color:var(--bege); font-size:13px; cursor:pointer;
+}
+.acoes-servico .btn-rota{ background:#4285F4; color:#fff; border:none; font-weight:700; }
+
+.empty-servicos{ text-align:center; padding:60px 20px; color:#555; }
+
+/* ===== EDIÇÃO DE PERFIL ===== */
+.grupo-config{ background:var(--card); border:1px solid rgba(200,169,126,.12); border-radius:14px; padding:22px; margin-bottom:16px; }
+.grupo-config h3{ color:var(--dourado); margin-bottom:14px; font-size:15px; }
+
+@media (max-width: 600px){
+    .tela-auth{ margin:10px auto; padding:26px 20px; }
+    .header-func{ flex-direction:column; align-items:flex-start; }
+}
+</style>
+</head>
+<body>
+
+<!-- ===================== TELA: LOGIN ===================== -->
+<div class="tela-auth ativa" id="telaLogin">
+    <h2>Área do Funcionário</h2>
+    <p class="subtitulo">Lava Jato Express — Acesso da Equipe</p>
+
+    <form id="formLoginFunc">
+        <div class="campo">
+            <label>E-mail</label>
+            <input type="email" id="loginEmail" required placeholder="seu@email.com">
+        </div>
+        <div class="campo">
+            <label>Senha</label>
+            <input type="password" id="loginSenha" required placeholder="••••••••">
+        </div>
+        <button type="submit" class="btn-acao" id="btnLoginFunc">Entrar</button>
+    </form>
+
+    <div class="msg-erro" id="erroLogin"></div>
+
+    <div class="link-trocar">
+        <a id="irParaCadastro">Criar conta de funcionário</a> &nbsp;·&nbsp;
+        <a id="irParaRecuperar">Esqueci minha senha</a>
+    </div>
+</div>
+
+<!-- ===================== TELA: CADASTRO ===================== -->
+<div class="tela-auth" id="telaCadastro">
+    <h2>Cadastro de Funcionário</h2>
+    <p class="subtitulo">Seu cadastro passará por aprovação do administrador</p>
+
+    <form id="formCadastroFunc">
+        <div class="campo campo-foto">
+            <img class="preview-foto" id="previewFoto" src="https://via.placeholder.com/64" alt="Pré-visualização da foto">
+            <div style="flex:1;">
+                <label>Foto de Perfil</label>
+                <input type="file" id="cadFoto" accept="image/*">
+            </div>
+        </div>
+        <div class="campo">
+            <label>Nome Completo</label>
+            <input type="text" id="cadNome" required placeholder="Ex: João Silva">
+        </div>
+        <div class="campo">
+            <label>CPF</label>
+            <input type="text" id="cadCpf" required placeholder="000.000.000-00" maxlength="14">
+        </div>
+        <div class="campo">
+            <label>Telefone / WhatsApp</label>
+            <input type="tel" id="cadTelefone" required placeholder="(31) 99999-9999">
+        </div>
+        <div class="campo">
+            <label>E-mail</label>
+            <input type="email" id="cadEmail" required placeholder="seu@email.com">
+        </div>
+        <div class="campo">
+            <label>Endereço</label>
+            <input type="text" id="cadEndereco" required placeholder="Rua, número, bairro">
+        </div>
+        <div class="campo">
+            <label>Senha</label>
+            <input type="password" id="cadSenha" required minlength="6" placeholder="Mínimo 6 dígitos">
+        </div>
+        <div class="campo">
+            <label>Confirmar Senha</label>
+            <input type="password" id="cadConfSenha" required placeholder="Repita a senha">
+        </div>
+        <button type="submit" class="btn-acao" id="btnCadastrarFunc">Cadastrar</button>
+    </form>
+
+    <div class="msg-erro" id="erroCadastro"></div>
+
+    <div class="link-trocar"><a id="voltarParaLoginDeCadastro">Já tenho conta</a></div>
+</div>
+
+<!-- ===================== TELA: RECUPERAR SENHA ===================== -->
+<div class="tela-auth" id="telaRecuperar">
+    <h2>Recuperar Senha</h2>
+    <p class="subtitulo">Enviaremos um link de redefinição para seu e-mail</p>
+
+    <form id="formRecuperar">
+        <div class="campo">
+            <label>E-mail cadastrado</label>
+            <input type="email" id="recuperarEmail" required placeholder="seu@email.com">
+        </div>
+        <button type="submit" class="btn-acao">Enviar Link de Recuperação</button>
+    </form>
+
+    <div class="msg-erro" id="erroRecuperar"></div>
+    <div class="msg-sucesso" id="sucessoRecuperar"></div>
+
+    <div class="link-trocar"><a id="voltarParaLoginDeRecuperar">Voltar ao login</a></div>
+</div>
+
+<!-- ===================== TELA: BLOQUEADO (pendente/rejeitado/suspenso) ===================== -->
+<div class="aviso-status" id="telaBloqueado">
+    <div class="icone" id="iconeBloqueio">⏳</div>
+    <h3 id="tituloBloqueio">Cadastro em análise</h3>
+    <p id="textoBloqueio">Seu cadastro foi recebido e está aguardando aprovação do administrador. Você será notificado quando puder acessar o sistema.</p>
+    <button class="btn-acao" style="margin-top:20px;" id="btnSairBloqueado">Sair</button>
+</div>
+
+<!-- ===================== DASHBOARD DO FUNCIONÁRIO ===================== -->
+<div id="dashboardFuncionario">
+    <div class="header-func">
+        <div class="user-info">
+            <img id="dashFoto" src="https://via.placeholder.com/48" alt="Foto de perfil">
+            <div>
+                <p style="font-size:12px;color:#777;">Bem-vindo(a),</p>
+                <p id="dashNome" style="font-weight:600;color:var(--dourado);">Carregando...</p>
+            </div>
+        </div>
+        <button class="btn-sair" id="btnSairDash">🚪 Sair</button>
+    </div>
+
+    <div class="abas-func">
+        <button class="aba-func-btn ativa" data-painel="servicos">📦 Meus Serviços</button>
+        <button class="aba-func-btn" data-painel="config">⚙️ Configurações</button>
+    </div>
+
+    <!-- PAINEL: SERVIÇOS ATRIBUÍDOS -->
+    <div class="painel-func ativa" id="painel-servicos">
+        <div id="listaServicosFuncionario"></div>
+    </div>
+
+    <!-- PAINEL: CONFIGURAÇÕES (foto, telefone, endereço, senha) -->
+    <div class="painel-func" id="painel-config">
+        <div class="grupo-config">
+            <h3>📷 Foto de Perfil</h3>
+            <div class="campo campo-foto">
+                <img class="preview-foto" id="configPreviewFoto" src="https://via.placeholder.com/64" alt="Foto atual">
+                <input type="file" id="configFoto" accept="image/*">
+            </div>
+        </div>
+
+        <div class="grupo-config">
+            <h3>📱 Telefone</h3>
+            <div class="campo">
+                <input type="tel" id="configTelefone" placeholder="(31) 99999-9999">
+            </div>
+            <button class="btn-acao" id="btnSalvarTelefone">Salvar Telefone</button>
+        </div>
+
+        <div class="grupo-config">
+            <h3>📍 Endereço</h3>
+            <div class="campo">
+                <input type="text" id="configEndereco" placeholder="Rua, número, bairro">
+            </div>
+            <button class="btn-acao" id="btnSalvarEndereco">Salvar Endereço</button>
+        </div>
+
+        <div class="grupo-config">
+            <h3>🔒 Alterar Senha</h3>
+            <div class="campo">
+                <label>Senha Atual</label>
+                <input type="password" id="configSenhaAtual">
+            </div>
+            <div class="campo">
+                <label>Nova Senha</label>
+                <input type="password" id="configSenhaNova" minlength="6">
+            </div>
+            <button class="btn-acao" id="btnSalvarSenha">Alterar Senha</button>
+        </div>
+
+        <div class="msg-erro" id="erroConfig"></div>
+        <div class="msg-sucesso" id="sucessoConfig"></div>
+    </div>
+</div>
+
+<script type="module" src="js/funcionario-app.js"></script>
+</body>
+</html>
